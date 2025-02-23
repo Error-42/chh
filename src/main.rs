@@ -1,21 +1,31 @@
-use std::{error::Error, fs, path::PathBuf};
 use clap::Parser;
+use std::{error::Error, fs, path::PathBuf};
 
-/// [CH]aracter [H]elper: program for outputting unicode characters of a file
+/// [CH]aracter [H]elper: program for outputting unicode characters of a string
 #[derive(Parser, Debug)]
 #[clap(version)]
 struct Cli {
-    path: PathBuf,
+    /// Read from file instead of stdin
+    path: Option<PathBuf>,
+}
+
+fn output(contents: &str) {
+    for ch in contents.chars() {
+        println!("0x{:5x} - {}", ch as u32, ch);
+    }
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
 
-    let contents = fs::read_to_string(cli.path)?;
-
-    for ch in contents.chars() {
-        println!("0x{:5x} - {}", ch as u32, ch);
-    }
+    match cli.path {
+        Some(path) => output(&fs::read_to_string(path)?),
+        None => loop {
+            let mut ln = String::new();
+            std::io::stdin().read_line(&mut ln)?;
+            output(&ln);
+        },
+    };
 
     Ok(())
 }
